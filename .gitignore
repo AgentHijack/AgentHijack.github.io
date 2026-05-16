@@ -1,0 +1,17 @@
+# Claude Code session
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Python (in case anyone re-runs PDF→SVG scripts locally)
+__pycache__/
+*.pyc

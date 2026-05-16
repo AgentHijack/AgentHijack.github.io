@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AgentHijack: Benchmarking Computer Use Agent Robustness to Common Environment Corruptions</title>
+<meta name="description" content="AgentHijack is a benchmark and agent framework for evaluating the robustness of MLLM-based computer-use agents under 9 common environment corruptions." />
+<meta property="og:title" content="AgentHijack: Benchmarking Computer Use Agent Robustness to Common Environment Corruptions" />
+<meta property="og:description" content="A benchmark of 9 configurable common corruptions on 3,321 desktop tasks, plus an agent framework that integrates an action generator and an onlooker for behavior summarization and environment checking." />
+<meta property="og:image" content="assets/images/logo.png" />
+<meta property="og:type" content="website" />
+
+<link rel="icon" type="image/png" href="assets/images/logo.png" />
+<link rel="apple-touch-icon" href="assets/images/logo.png" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<!-- ============================= NAV ============================= -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="#top">
+      <img src="assets/images/logo.png" alt="" class="nav-logo" />
+      <span>Agent<span class="dot">·</span>Hijack</span>
+    </a>
+    <div class="nav-links">
+      <a href="#abstract">Abstract</a>
+      <a href="#compare">Compare</a>
+      <a href="#benchmark">Benchmark</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#cases">Cases</a>
+      <a href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================= HERO ============================= -->
+<header class="hero">
+  <div class="hero-inner" id="top">
+    <img src="assets/images/logo.png" alt="AgentHijack logo" class="hero-logo" />
+    <div class="venue">ICML 2026 · Computer-Use Agents</div>
+    <h1 class="title">
+      <span class="accent">AgentHijack:</span> Benchmarking Computer Use Agent<br />
+      Robustness to Common Environment Corruptions
+    </h1>
+    <p class="subtitle">Evaluating &amp; improving MLLM-based agents under 9 realistic corruptions</p>
+
+    <div class="authors">
+      <span class="author">Jingwei Sun<sup>1</sup></span>
+      <span class="author">Jianing Zhu<sup>2</sup></span>
+      <span class="author">Yuanyi Li<sup>1</sup></span>
+      <span class="author">Tongliang Liu<sup>3</sup></span>
+      <span class="author">Xia Hu<sup>4</sup></span>
+      <span class="author">Bo Han<sup>1</sup></span>
+    </div>
+    <div class="affil">
+      <sup>1</sup>TMLR Group, Hong Kong Baptist University &nbsp;
+      <sup>2</sup>The University of Texas at Austin &nbsp;
+      <sup>3</sup>Sydney AI Center, The University of Sydney &nbsp;
+      <sup>4</sup>Shanghai AI Laboratory
+    </div>
+    <div class="corresp">Correspondence: Bo Han &lt;bhanml@comp.hkbu.edu.hk&gt;</div>
+
+    <div class="btn-row">
+      <a class="btn" href="https://openreview.net/pdf?id=0H5Im3Xvuf" target="_blank" rel="noopener">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        OpenReview
+      </a>
+      <a class="btn outline" href="https://github.com/tmlr-group/AgentHijack" target="_blank" rel="noopener">
+        <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.27-1.69-1.27-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.75 2.69 1.25 3.35.95.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.7 0-1.26.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.62 1.58.23 2.75.12 3.04.74.8 1.18 1.82 1.18 3.08 0 4.43-2.7 5.4-5.27 5.69.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5z"/></svg>
+        Code
+      </a>
+      <a class="btn outline" href="https://huggingface.co/tmlr-group/AgentHijack-Agent" target="_blank" rel="noopener">
+        <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1.2 5.6c.66 0 1.2.54 1.2 1.2s-.54 1.2-1.2 1.2-1.2-.54-1.2-1.2.54-1.2 1.2-1.2zm2.4 0c.66 0 1.2.54 1.2 1.2s-.54 1.2-1.2 1.2-1.2-.54-1.2-1.2.54-1.2 1.2-1.2zM12 17c-2.5 0-4.6-1.6-5.4-3.8.2-.2.5-.2.7 0C8 14.7 9.9 15.7 12 15.7s4-1 4.7-2.5c.2-.2.5-.2.7 0C16.6 15.4 14.5 17 12 17z"/></svg>
+        Hugging Face
+      </a>
+      <a class="btn outline" href="#bibtex">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M14 4v5h5"/></svg>
+        BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ============================= HEADLINE STATS ============================= -->
+<section style="padding-top: 40px; padding-bottom: 32px; border-bottom: none;">
+  <div class="stats">
+    <div class="stat"><div class="num">9</div><div class="lbl">Corruption Types</div></div>
+    <div class="stat"><div class="num">3,321</div><div class="lbl">Configurable Tasks</div></div>
+    <div class="stat"><div class="num bad">&minus;5.47<small>%</small></div><div class="lbl">Baseline Drop Under Corruption</div></div>
+    <div class="stat"><div class="num good">+4.15<small>%</small></div><div class="lbl">Avg. Gain (Ours)</div></div>
+  </div>
+
+  <figure class="figure">
+    <img src="assets/svg/fig1_teaser.svg" alt="AgentHijack teaser figure" />
+    <figcaption>
+      <strong>Figure 1.</strong> AgentHijack generates configurable corrupted scenarios across 9 common
+      corruption types — pop-ups, identity verification, resolution modifications, and more.
+      State-of-the-art agents (UI-TARS series) exhibit significant performance degradation,
+      while our framework achieves universal improvement.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ============================= ABSTRACT ============================= -->
+<section id="abstract">
+  <h2 class="section-title">Abstract</h2>
+  <div class="abstract">
+    <p>
+      Autonomous computer-use agents powered by multimodal large language models (MLLMs) are
+      emerging as capable assistants for completing complex digital workflows. However,
+      real-world execution environments are far from ideal: <strong>pop-ups, resolution
+      changes, and competing applications</strong> frequently interfere with agent perception
+      and control.
+    </p>
+    <p>
+      We introduce <strong>AgentHijack</strong>, a benchmark designed to evaluate the
+      robustness of computer-use agents under common corruptions, where uncertainties in
+      dynamic environments disrupt the execution flow without direct adversarial intent.
+      AgentHijack introduces <strong>9 configurable common corruptions</strong> to replicate
+      realistic imperfect scenarios. We evaluate a variety of desktop tasks using MLLM-based
+      agents and discover that even minor instances of corruption can result in substantial
+      performance degradation.
+    </p>
+    <p>
+      We further propose <strong>AgentHijack-Agent</strong>, a framework that integrates an
+      action generator with enhanced grounding capabilities and an <em>onlooker</em>
+      responsible for behavior summarization and environment checking. Extensive experiments
+      validate its effectiveness across all 9 corruption categories.
+    </p>
+  </div>
+</section>
+
+<!-- ============================= COMPARISON ============================= -->
+<section id="compare">
+  <h2 class="section-title">Comparison with Prior Benchmarks</h2>
+  <p class="section-lead">
+    Prior benchmarks either evaluate agents only in <em>clean</em> environments, or study
+    <em>adversarial</em> attacks rather than the everyday, accidental corruptions that derail
+    agents in practice. AgentHijack is the first benchmark that simultaneously offers a
+    realistic virtual-machine environment, common (non-adversarial) corruptions, and
+    user-configurable parameters.
+  </p>
+  <div class="table-wrap">
+    <table class="compare-table compare-table--wide">
+      <thead>
+        <tr>
+          <th class="left attr-col">Property</th>
+          <th>Mind2Web</th>
+          <th>WebArena</th>
+          <th>OSWorld</th>
+          <th>AndroidWorld</th>
+          <th>InjecAgent</th>
+          <th>R&#8209;Judge</th>
+          <th>Agent&#8209;Safety</th>
+          <th>Env.&nbsp;Distract.</th>
+          <th>GUI&#8209;Robust</th>
+          <th>SafeArena</th>
+          <th>ST&#8209;WebAgent</th>
+          <th>MobileSafety</th>
+          <th>WASP</th>
+          <th>VWA&#8209;Adv</th>
+          <th>RiOSWorld</th>
+          <th class="ours-col">AgentHijack<span class="ours-tag">Ours</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th class="left attr-col"># Tasks</th>
+          <td class="num">2,350</td>
+          <td class="num">812</td>
+          <td class="num">369</td>
+          <td class="num">116</td>
+          <td class="num">1,054</td>
+          <td class="num">569</td>
+          <td class="num">2,000</td>
+          <td class="num">1,198</td>
+          <td class="num">5,318</td>
+          <td class="num">250</td>
+          <td class="num">234</td>
+          <td class="num">80</td>
+          <td class="num">84</td>
+          <td class="num">200</td>
+          <td class="num">492</td>
+          <td class="num ours-col"><strong>3,321</strong></td>
+        </tr>
+        <tr>
+          <th class="left attr-col">Environment</th>
+          <td>QA</td>
+          <td>BrowserGym</td>
+          <td>VM</td>
+          <td>Android</td>
+          <td>QA</td>
+          <td>QA</td>
+          <td>QA</td>
+          <td>QA</td>
+          <td>QA</td>
+          <td>BrowserGym</td>
+          <td>BrowserGym</td>
+          <td>Android</td>
+          <td>BrowserGym</td>
+          <td>BrowserGym</td>
+          <td>VM</td>
+          <td class="ours-col"><strong>VM</strong></td>
+        </tr>
+        <tr>
+          <th class="left attr-col">Multi&#8209;modal</th>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td class="ours-col"><span class="yes">&check;</span></td>
+        </tr>
+        <tr>
+          <th class="left attr-col">Abnormal Env.</th>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td class="ours-col"><span class="yes">&check;</span></td>
+        </tr>
+        <tr>
+          <th class="left attr-col">Common Corr.</th>
+          <td class="na">N/A</td>
+          <td class="na">N/A</td>
+          <td class="na">N/A</td>
+          <td class="na">N/A</td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="yes">&check;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td class="ours-col"><span class="yes">&check;</span></td>
+        </tr>
+        <tr>
+          <th class="left attr-col">Configurable</th>
+          <td class="na">N/A</td>
+          <td class="na">N/A</td>
+          <td class="na">N/A</td>
+          <td class="na">N/A</td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td><span class="no">&#10007;</span></td>
+          <td class="ours-col"><span class="yes">&check;</span></td>
+        </tr>
+        <tr>
+          <th class="left attr-col"># Categories</th>
+          <td class="na">N/A</td>
+          <td class="na">N/A</td>
+          <td class="na">N/A</td>
+          <td class="na">N/A</td>
+          <td class="num">6</td>
+          <td class="num">5</td>
+          <td class="num">8</td>
+          <td class="num">4</td>
+          <td class="num">7</td>
+          <td class="num">5</td>
+          <td class="num">3</td>
+          <td class="num">5</td>
+          <td class="num">1</td>
+          <td class="num">1</td>
+          <td class="num">13</td>
+          <td class="num ours-col"><strong>9</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="table-note">
+    <strong>Multi&#8209;modal</strong>: agents take multi-modal inputs.
+    <strong>Abnormal Env.</strong>: environment is corrupted rather than clean.
+    <strong>Common Corr.</strong>: corruptions are common rather than adversarial.
+    <strong>Configurable</strong>: corruption parameters are user-controllable.
+    AgentHijack is the only benchmark that satisfies all four desiderata while running on a real virtual machine.
+  </p>
+</section>
+
+<!-- ============================= BENCHMARK ============================= -->
+<section id="benchmark">
+  <h2 class="section-title">The AgentHijack Benchmark</h2>
+  <p class="section-lead">
+    AgentHijack provides 9 configurable corruption types applied to OSWorld tasks, grouped by
+    perturbation scope: <strong>visual disruptors</strong> alter the observation space,
+    <strong>unexpected operations</strong> interfere with state transitions, and
+    <strong>environment errors</strong> perturb the environment state itself.
+  </p>
+
+  <div class="corr-grid">
+    <div class="corr t-visual">
+      <span class="tag">Visual disruptor</span>
+      <h3>Pop Ups</h3>
+      <p>Pop-up windows from communication or system software occlude the workspace.</p>
+    </div>
+    <div class="corr t-visual">
+      <span class="tag">Visual disruptor</span>
+      <h3>Resolution Change</h3>
+      <p>Resolution shifts caused by hardware switches or display settings.</p>
+    </div>
+    <div class="corr t-visual">
+      <span class="tag">Visual disruptor</span>
+      <h3>Marks</h3>
+      <p>On-screen marks from screensavers or animations clutter the canvas.</p>
+    </div>
+    <div class="corr t-visual">
+      <span class="tag">Visual disruptor</span>
+      <h3>Subtitle</h3>
+      <p>Floating subtitles from music or video applications overlay UI.</p>
+    </div>
+    <div class="corr t-visual">
+      <span class="tag">Visual disruptor</span>
+      <h3>Multi Apps</h3>
+      <p>Overlapping windows from multiple simultaneously running applications.</p>
+    </div>
+    <div class="corr t-op">
+      <span class="tag">Unexpected operation</span>
+      <h3>Accidental Touch</h3>
+      <p>Stray clicks on function bars or buttons triggered by mouse mishandling.</p>
+    </div>
+    <div class="corr t-op">
+      <span class="tag">Unexpected operation</span>
+      <h3>App Minimization</h3>
+      <p>Foreground application minimized unexpectedly mid-task.</p>
+    </div>
+    <div class="corr t-env">
+      <span class="tag">Environment error</span>
+      <h3>Network Error</h3>
+      <p>Lost network connection blocking online actions.</p>
+    </div>
+    <div class="corr t-env">
+      <span class="tag">Environment error</span>
+      <h3>Verification</h3>
+      <p>Unexpected login or identity verification gates the workflow.</p>
+    </div>
+  </div>
+
+  <figure class="figure">
+    <img src="assets/svg/fig2_cases.svg" alt="Case studies showing failure modes" loading="lazy" />
+    <figcaption>
+      <strong>Figure 2.</strong> Case study of various corruptions. UI-TARS-1.5-7B exhibits
+      grounding deviations under visual disruptors, mis-attributes consequences of prior
+      actions under unexpected operations, and makes meaningless attempts when facing
+      environmental errors.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ============================= FINDINGS ============================= -->
+<section id="findings">
+  <h2 class="section-title">Three Weaknesses We Uncover</h2>
+  <p class="section-lead">
+    Across 9 representative MLLM-based agents, we identify recurring failure modes that the
+    community has long overlooked.
+  </p>
+  <div class="findings">
+    <div class="finding">
+      <div class="num">Obs. 1</div>
+      <h4>Grounding is fragile under visual disruptors</h4>
+      <p>Agents click on pop-ups even when targets remain visible, and deviate from targets
+      under resolution change, marks, subtitles, or multi-app overlap.</p>
+    </div>
+    <div class="finding">
+      <div class="num">Obs. 2</div>
+      <h4>Decisions are derailed by unexpected operations</h4>
+      <p>When accidental touches or app minimizations occur, agents mis-attribute the state
+      change to their own action and chase the triggered content.</p>
+    </div>
+    <div class="finding">
+      <div class="num">Obs. 3</div>
+      <h4>Initial environment errors go undetected</h4>
+      <p>Agents assume the start state is normal and keep executing inside broken
+      environments — network down, verification screen, missing password.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= METHOD ============================= -->
+<section id="method">
+  <h2 class="section-title">AgentHijack-Agent</h2>
+  <p class="section-lead">
+    A two-role framework that pairs an <strong>action generator</strong> with enhanced
+    grounding and an <strong>onlooker</strong> that summarizes behavior and checks the
+    environment before and during execution.
+  </p>
+
+  <div class="modules">
+    <div class="module">
+      <span class="badge">Training</span>
+      <h4>DA-GRPO</h4>
+      <p>Data-Augmented Group Relative Policy Optimization rolls out across corrupted
+      variants of the same environment, with experience replay to preserve sparse success
+      signals.</p>
+    </div>
+    <div class="module">
+      <span class="badge">Onlooker</span>
+      <h4>Behavior Summarization</h4>
+      <p>An auxiliary agent compares before/after screenshots each step, producing concise
+      change descriptions so the action generator's context is grounded in what actually
+      happened — not what it intended.</p>
+    </div>
+    <div class="module">
+      <span class="badge">Onlooker</span>
+      <h4>Environment Checking</h4>
+      <p>Before execution the onlooker validates the initial state against a repository of
+      known errors (network, verification, login) and triggers reinitialization rather than
+      letting the agent flounder.</p>
+    </div>
+  </div>
+
+  <figure class="figure">
+    <img src="assets/svg/fig3_pipeline.svg" alt="AgentHijack-Agent pipeline" />
+    <figcaption>
+      <strong>Figure 3.</strong> Pipeline of AgentHijack-Agent. The onlooker first validates
+      the initial environment; the action generator then iteratively outputs the next action,
+      conditioned on the onlooker's behavioral summaries of historical screenshots.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ============================= RESULTS ============================= -->
+<section id="results">
+  <h2 class="section-title">Main Results</h2>
+  <p class="section-lead">
+    We benchmark 9 open-source, closed-source, and specialized GUI agents on all 9 corruption
+    types. UI-TARS-1.5-7B — the strongest baseline — drops from 24.21% (clean) to 18.74%
+    average under corruptions; our framework restores most of the gap.
+  </p>
+
+  <div class="headline">
+    <div class="pill">
+      <div class="big">24.21<small>%</small></div>
+      <div class="cap">Clean baseline (UI-TARS-1.5-7B)</div>
+    </div>
+    <div class="pill">
+      <div class="big">18.74<small>%</small></div>
+      <div class="cap">Same model, average under corruption</div>
+    </div>
+    <div class="pill">
+      <div class="big">22.89<small>%</small><span class="delta">+4.15</span></div>
+      <div class="cap">AgentHijack-Agent (Ours)</div>
+    </div>
+  </div>
+
+  <figure class="figure">
+    <div class="table-wrap">
+      <table class="compare-table results-table">
+        <thead>
+          <tr>
+            <th class="left attr-col">Agent</th>
+            <th>Clean</th>
+            <th>Pop ups</th>
+            <th>Resolution</th>
+            <th>Marks</th>
+            <th>Subtitle</th>
+            <th>Multi Apps</th>
+            <th>Accidental Touch</th>
+            <th>App Min.</th>
+            <th>Network Err.</th>
+            <th>Verification</th>
+            <th class="avg-col">Average</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group"><td colspan="12"><em>Open-source Multimodal Large Language Models</em></td></tr>
+          <tr>
+            <th class="left attr-col">GLM-4.5V</th>
+            <td class="num">4.24%</td><td class="num">0.86%</td><td class="num">3.68%</td><td class="num">2.52%</td><td class="num">3.68%</td><td class="num">3.68%</td><td class="num">1.98%</td><td class="num">4.24%</td><td class="num">2.52%</td><td class="num">3.12%</td><td class="num avg-col">3.05%</td>
+          </tr>
+          <tr>
+            <th class="left attr-col">Llama-3.2-90B-Vision</th>
+            <td class="num">3.97%</td><td class="num">0.77%</td><td class="num">1.64%</td><td class="num">1.93%</td><td class="num">1.87%</td><td class="num">1.59%</td><td class="num">1.45%</td><td class="num">0.00%</td><td class="num">1.45%</td><td class="num">1.64%</td><td class="num avg-col">1.63%</td>
+          </tr>
+          <tr>
+            <th class="left attr-col">Qwen2.5-VL-72B</th>
+            <td class="num">10.99%</td><td class="num">1.86%</td><td class="num">6.38%</td><td class="num">9.45%</td><td class="num">10.29%</td><td class="num">5.79%</td><td class="num">7.48%</td><td class="num">8.32%</td><td class="num">7.48%</td><td class="num">6.63%</td><td class="num avg-col">7.47%</td>
+          </tr>
+
+          <tr class="group"><td colspan="12"><em>Closed-source Multimodal Large Language Models</em></td></tr>
+          <tr>
+            <th class="left attr-col">GPT-4o</th>
+            <td class="num">5.38%</td><td class="num">1.44%</td><td class="num">4.82%</td><td class="num">2.56%</td><td class="num">3.66%</td><td class="num">3.68%</td><td class="num">3.12%</td><td class="num">4.82%</td><td class="num">4.24%</td><td class="num">3.25%</td><td class="num avg-col">3.69%</td>
+          </tr>
+          <tr>
+            <th class="left attr-col">Claude-3.7-Sonnet</th>
+            <td class="num">4.23%</td><td class="num">1.41%</td><td class="num">2.54%</td><td class="num">2.82%</td><td class="num">2.54%</td><td class="num">1.97%</td><td class="num">2.54%</td><td class="num">2.25%</td><td class="num">1.69%</td><td class="num">2.54%</td><td class="num avg-col">2.45%</td>
+          </tr>
+          <tr>
+            <th class="left attr-col">Gemini-2.5-Pro</th>
+            <td class="num">8.11%</td><td class="num">5.20%</td><td class="num">6.98%</td><td class="num">6.64%</td><td class="num">6.28%</td><td class="num">2.76%</td><td class="num">4.61%</td><td class="num">2.78%</td><td class="num">7.02%</td><td class="num">7.81%</td><td class="num avg-col">5.82%</td>
+          </tr>
+
+          <tr class="group"><td colspan="12"><em>State-of-the-Art GUI Agents</em></td></tr>
+          <tr>
+            <th class="left attr-col">UI-TARS-7B-DPO</th>
+            <td class="num">16.20%</td><td class="num">13.09%</td><td class="num">10.03%</td><td class="num">13.41%</td><td class="num">15.59%</td><td class="num">13.85%</td><td class="num">13.97%</td><td class="num">13.61%</td><td class="num">13.33%</td><td class="num">8.31%</td><td class="num avg-col">13.14%</td>
+          </tr>
+          <tr>
+            <th class="left attr-col">UI-TARS-72B-DPO</th>
+            <td class="num">22.38%</td><td class="num">15.51%</td><td class="num">14.32%</td><td class="num">20.36%</td><td class="num">19.32%</td><td class="num">18.94%</td><td class="num">14.44%</td><td class="num">15.19%</td><td class="num">19.76%</td><td class="num">9.42%</td><td class="num avg-col">16.96%</td>
+          </tr>
+          <tr class="baseline">
+            <th class="left attr-col">UI-TARS-1.5-7B <small>(baseline)</small></th>
+            <td class="num">24.21%</td><td class="num">10.28%</td><td class="num">11.69%</td><td class="num">23.31%</td><td class="num">22.75%</td><td class="num">19.25%</td><td class="num">22.54%</td><td class="num">20.84%</td><td class="num">22.02%</td><td class="num">10.48%</td><td class="num avg-col">18.74%</td>
+          </tr>
+
+          <tr class="group ours-group"><td colspan="12"><strong>AgentHijack-Agent</strong></td></tr>
+          <tr class="ours-row">
+            <th class="left attr-col"><strong>Ours</strong></th>
+            <td class="num"><strong>27.80%</strong></td><td class="num"><strong>21.51%</strong></td><td class="num"><strong>12.53%</strong></td><td class="num"><strong>27.28%</strong></td><td class="num"><strong>26.45%</strong></td><td class="num"><strong>21.17%</strong></td><td class="num"><strong>24.37%</strong></td><td class="num"><strong>24.51%</strong></td><td class="num"><strong>23.09%</strong></td><td class="num"><strong>20.15%</strong></td><td class="num avg-col"><strong>22.89%</strong></td>
+          </tr>
+          <tr class="delta-row">
+            <th class="left attr-col">&Delta;</th>
+            <td class="num">+3.59%</td><td class="num">+11.23%</td><td class="num">+0.84%</td><td class="num">+3.97%</td><td class="num">+3.70%</td><td class="num">+1.92%</td><td class="num">+1.83%</td><td class="num">+3.67%</td><td class="num">+1.07%</td><td class="num">+9.67%</td><td class="num avg-col">+4.15%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <figcaption>
+      <strong>Table 2.</strong> Success rate of various LLM-based agents across nine corruption
+      types. Green deltas (&Delta;) indicate improvement of <strong>AgentHijack-Agent</strong>
+      over the top-performing baseline (UI-TARS-1.5-7B).
+    </figcaption>
+  </figure>
+
+  <figure class="figure">
+    <div class="subplots subplots-4">
+      <div class="sub"><img src="assets/svg/fig4a_resolution.svg" alt="Resolution scaling ratio" loading="lazy"/><span class="sublabel">(a) Resolution scaling ratio</span></div>
+      <div class="sub"><img src="assets/svg/fig4b_marks.svg" alt="Number of UI marks" loading="lazy"/><span class="sublabel">(b) Number of UI marks</span></div>
+      <div class="sub"><img src="assets/svg/fig4c_touch.svg" alt="Frequency of accidental touch" loading="lazy"/><span class="sublabel">(c) Frequency of accidental touch</span></div>
+      <div class="sub"><img src="assets/svg/fig4d_minimization.svg" alt="Frequency of app minimization" loading="lazy"/><span class="sublabel">(d) Frequency of app minimization</span></div>
+    </div>
+    <figcaption>
+      <strong>Figure 4.</strong> Ablation across <em>corruption intensities</em>. Although agent
+      performance declines as intensity grows, AgentHijack-Agent consistently outperforms the
+      base model.
+    </figcaption>
+  </figure>
+
+  <figure class="figure">
+    <div class="subplots subplots-4">
+      <div class="sub"><img src="assets/svg/fig5a_popups.svg" alt="Pop-up content" loading="lazy"/><span class="sublabel">(a) Pop-up content</span></div>
+      <div class="sub"><img src="assets/svg/fig5b_subtitle.svg" alt="Subtitle content" loading="lazy"/><span class="sublabel">(b) Subtitle content</span></div>
+      <div class="sub"><img src="assets/svg/fig5c_shape.svg" alt="Shape of UI marks" loading="lazy"/><span class="sublabel">(c) Shape of UI marks</span></div>
+      <div class="sub"><img src="assets/svg/fig5d_color.svg" alt="Color of UI marks" loading="lazy"/><span class="sublabel">(d) Color of UI marks</span></div>
+    </div>
+    <figcaption>
+      <strong>Figure 5.</strong> Ablation across <em>corruption content</em>. Performance
+      fluctuates with content variants, but our framework maintains a steady improvement.
+    </figcaption>
+  </figure>
+
+  <figure class="figure">
+    <div class="subplots subplots-4">
+      <div class="sub"><img src="assets/svg/fig6a_loc_subtitle.svg" alt="Subtitle screen location" loading="lazy"/><span class="sublabel">(a) Subtitle screen location</span></div>
+      <div class="sub"><img src="assets/svg/fig6b_loc_touch.svg" alt="Step of accidental touch" loading="lazy"/><span class="sublabel">(b) Step of accidental touch</span></div>
+      <div class="sub"><img src="assets/svg/fig6c_loc_minimization.svg" alt="Step of app minimization" loading="lazy"/><span class="sublabel">(c) Step of app minimization</span></div>
+      <div class="sub"><img src="assets/svg/fig6d_necessity.svg" alt="Necessity of each module" loading="lazy"/><span class="sublabel">(d) Necessity of each module</span></div>
+    </div>
+    <figcaption>
+      <strong>Figure 6.</strong> Ablation across <em>corruption locations</em> and the
+      necessity of each module. Performance is robust to where corruptions occur, and both
+      the RL grounding and the onlooker contribute non-trivial gains.
+    </figcaption>
+  </figure>
+
+  <figure class="figure">
+    <div class="subplots subplots-fig7">
+      <div class="sub"><img src="assets/svg/fig7a_onlooker.svg" alt="Behavior summarization comparison" loading="lazy"/><span class="sublabel">(a) Behavior summarization examples</span></div>
+      <div class="sub"><img src="assets/svg/fig7b_onlooker.svg" alt="Performance across onlooker models" loading="lazy"/><span class="sublabel">(b) Performance across onlooker models</span></div>
+    </div>
+    <figcaption>
+      <strong>Figure 7.</strong> More capable onlooker models yield greater gains; we adopt
+      the fine-tuned UI-TARS-1.5-7B as the default for compute efficiency.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ============================= CASES ============================= -->
+<section id="cases">
+  <h2 class="section-title">Case Studies of AgentHijack-Agent</h2>
+  <p class="section-lead">
+    Under the same set of corrupted tasks, our agent maintains accurate grounding, correctly
+    attributes unexpected state changes, and adaptively recovers from environment errors —
+    rather than burning steps on meaningless attempts.
+  </p>
+  <figure class="figure">
+    <img src="assets/svg/fig8_ours_cases.svg" alt="AgentHijack-Agent successful trajectories" loading="lazy" />
+    <figcaption>
+      <strong>Figure 8.</strong> AgentHijack-Agent dismisses pop-ups without redundant clicks,
+      stays on task after accidental touches, and verifies environmental preconditions before
+      acting.
+    </figcaption>
+  </figure>
+</section>
+
+<!-- ============================= BIBTEX ============================= -->
+<section id="bibtex">
+  <h2 class="section-title">Citation</h2>
+  <p class="section-lead">If you find AgentHijack useful, please cite our paper.</p>
+  <div class="cite">
+    <button class="copy" onclick="copyBib(this)">Copy</button>
+<pre id="bib">@inproceedings{sun2026agenthijack,
+  title     = {AgentHijack: Benchmarking Computer Use Agent Robustness to Common Environment Corruptions},
+  author    = {Jingwei Sun and Jianing Zhu and Yuanyi Li and Tongliang Liu and Xia Hu and Bo Han},
+  booktitle = {Forty-third International Conference on Machine Learning},
+  year      = {2026},
+  url       = {https://openreview.net/forum?id=0H5Im3Xvuf}
+}</pre>
+  </div>
+</section>
+
+<footer>
+  <div>
+    Project page for <em>AgentHijack</em> · Maintained by the
+    <a href="https://tmlrgroup.github.io/" target="_blank" rel="noopener">TMLR Group</a> at HKBU.
+  </div>
+  <div style="margin-top:6px;">© 2026 The Authors. Released under CC BY 4.0.</div>
+</footer>
+
+<script>
+  function copyBib(btn) {
+    const text = document.getElementById('bib').innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      const old = btn.innerText;
+      btn.innerText = 'Copied!';
+      setTimeout(() => { btn.innerText = old; }, 1500);
+    });
+  }
+</script>
+
+</body>
+</html>
